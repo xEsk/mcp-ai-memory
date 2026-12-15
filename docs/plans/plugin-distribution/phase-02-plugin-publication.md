@@ -1,0 +1,45 @@
+# Phase 2 — Install and update Project Memory from both clients
+
+Status: APPROVED
+
+Implementation profile: strong
+
+Reason: One release must work through two different client installers without changing the signed executable or separating users from their existing data.
+
+## Outcome and prerequisites
+
+Use the [phase 1](phase-01-release-builds.md) artifact pair, version, commit and digests. Follow the [distribution decision](README.md#distribution) before publishing. Users install one native package with one server and one skill. A fresh machine needs no Go installation, repository checkout, manual MCP registration or skill links. Server logic, SQLite schema, offline maintenance and enrichment behavior stay unchanged.
+
+## Checkpoints
+
+### C1 — Assemble the installable packages
+
+- Add a packaging target alongside the release builds. Stage a clean versioned directory per platform in `dist/` from an explicit file list. Copy the matching verified binary into `bin/memory-mcp` and the complete tracked `skills/project-memory-mcp/` tree from the same commit, including references and agent metadata. Preserve executable modes. Exclude local settings, databases, credentials, unrelated binaries and external symlinks.
+- Provide a shared plugin directory for both clients with client-specific manifests and stdio launch configuration. Use the supported [Codex plugin layout](https://developers.openai.com/plugins/build/plugins) and [Claude Code plugin conventions](https://code.claude.com/docs/en/plugins-reference). Keep client-specific paths separate where expansion differs. Resolve the launcher from the installed plugin root, including paths with spaces. Verify each client discovers the server exactly once. Use the logical alias `project-memory` and the existing skill name. Match plugin metadata to the release version.
+- Use a small bundled launcher only for configuration and execution. Preserve an explicit absolute `MEMORY_DB_PATH` when supplied. For fresh installs derive the absolute default from the user's home, under `Library/Application Support/ProjectMemory/memory.db` on macOS and `.local/share/project-memory/memory.db` on Linux. Fail if home is needed but unavailable or an explicit path is invalid. Never fall back to another store on error. Keep data outside plugin caches. Execute the packaged binary without arguments, preserving stdio, environment and exit status. Keep the existing direct binary requirement for an explicit absolute path.
+- Include both marketplace indexes pointing at the same local plugin directory in each platform package. Validate actual installed paths and supported manifest fields with current clients. Archive the complete installable trees separately, retaining hidden files and executable modes.
+
+Exit evidence includes exact file inventory, metadata and digest checks after extraction and native launch tests on both systems. Exercise a missing binary, invalid override, clean home and a valid custom path containing spaces using temporary fixtures. Fail before publishing a mismatched package.
+
+### C2 — Prove installation and upgrades
+
+Use isolated client profiles and synthetic stores. Install the staged marketplace in Codex and Claude Code on an Apple Silicon Mac. Check both local installs on Linux x86-64 using the separate package. Record client versions, actual commands, installed paths and names. Test from outside the source checkout.
+
+1. Open a new session, confirm one skill and one MCP registration per client, load the skill reference, and check `memory.server.info`. Initialize a fresh database in one client before connecting the other.
+2. Write a unique synthetic memory with enrichment disabled in a test project through one client and retrieve it through the other. Check isolation using a second project. Server identity alone cannot establish database identity.
+3. Exercise an existing custom database with a known record. Document a working per-client path override before disabling previous manual registrations and skill links. Keep original settings recoverable. Never move a user's data or silently start a replacement store. If clients cannot pass an override, return to the maintainer before adding a configuration mechanism.
+4. Update from a staged earlier version, restart both clients and retrieve the original record. Confirm the new server and skill versions by inspecting runtime version and installed skill content. Uninstall and verify the external store survives. Document stopping all instances before a schema migration and starting one first.
+
+Exit evidence includes clean installation and upgrade results for both clients, the shared record and the unchanged custom path. State the Apple Silicon requirement in both marketplace listings. Update the README installation, manual migration, update and removal instructions and the affected AI client and development guides. Preserve standalone setup.
+
+### C3 — Publish the verified version
+
+- Extend the trusted release workflow. Stage the two platform archives and SHA-256 checksums in a draft GitHub Release. Verify the downloaded archives against the tested inputs. Only the publication job needs repository write access. Keep signing credentials out of it.
+- Publish the release and promote the Apple Silicon catalog according to the [distribution decision](README.md#distribution) only after all checks pass and the maintainer authorizes the initial publication. Serialize promotion and reject an older run replacing a newer version. Keep both client catalogs and the plugin tree in one revision.
+- If promotion fails, leave the prior marketplace revision usable and retry with the exact verified release assets. Never overwrite different bytes under an existing version. Document restoring the previous catalog revision for new installs and issuing a corrected higher version for existing users. Do not roll back or remove databases.
+
+Exit evidence includes the GitHub Release, catalog revision, successful comparison of published and accepted binaries, and a rehearsal where a failed check leaves the previous catalog untouched.
+
+## Completion proof and decisions
+
+Perform the [final installation probe](README.md#completion-proof) through the published source and record results with timings. Review the final publication permissions, package contents and data path behavior under the [shared review rule](README.md#review-and-handoff). If installing the signed executable requires bypassing macOS protections or a client cannot run the packaged server, stop promotion and return the evidence to the maintainer before changing delivery mechanisms.
