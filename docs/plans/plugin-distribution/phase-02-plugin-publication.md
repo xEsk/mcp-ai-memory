@@ -43,3 +43,12 @@ Exit evidence includes the GitHub Release, catalog revision, successful comparis
 ## Completion proof and decisions
 
 Perform the [final installation probe](README.md#completion-proof) through the published source and record results with timings. Review the final publication permissions, package contents and data path behavior under the [shared review rule](README.md#review-and-handoff). If installing the signed executable requires bypassing macOS protections or a client cannot run the packaged server, stop promotion and return the evidence to the maintainer before changing delivery mechanisms.
+
+## Implementation record
+
+### C1 — Package assembly
+
+- Planned checkpoint from d4214ce through ee85bbb on codex/plugin-distribution. The maintainer chose the same Git repository. The generated catalog targets its marketplace branch. First publication still requires approval.
+- Packaged run 49543627227's inspected candidate and the three tracked skill files at c83d98d (2.4 s). Compared all 11 entries per archive, executable modes, exact binary and skill bytes. A mutated Linux input was refused (0.4 s). Apple notarization verification succeeded after extraction.
+- Both platforms passed default, custom path with spaces, missing executable, empty and relative path checks (1.7 s including the raw macOS check). Docker emulated Linux x86-64 on Apple Silicon. Both clients connected in isolated profiles. Codex 0.177.3 needed a portable relative executable plus the Codex environment overlay. The legacy manifest alone left the launcher path unresolved. Claude Code 2.1.325 uses its inline server.
+- Next C2 covers upgrades, data persistence and cross-client tools. No unresolved C1 failures. Public directory submission checks are outside the private marketplace scope.
