@@ -127,6 +127,9 @@ jobs:
     needs: candidate
     runs-on: macos-26
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: candidate
@@ -141,4 +144,6 @@ jobs:
           test -x "$binary"
           codesign --verify --strict --verbose --check-notarization "$binary"
           xattr -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");ReleaseCheck;" "$binary"
-          spctl --assess --type execute --verbose "$binary"
+          # Exercise the quarantined CLI directly. spctl expects an app bundle.
+          version=$(awk '$1 == ENVIRON["GITHUB_SHA"] && $3 == "darwin-arm64" {print $2}' manifest)
+          python3 scripts/check-release.py "$binary" "v$version"
