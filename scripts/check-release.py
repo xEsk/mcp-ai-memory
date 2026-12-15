@@ -21,8 +21,7 @@ def request(server, message):
     return reply["result"]
 
 
-def check(binary, database):
-    env = {"MEMORY_DB_PATH": database, "PATH": os.environ["PATH"]}
+def check(binary, env):
     with subprocess.Popen([binary], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           text=True, env=env) as server:
         try:
@@ -52,7 +51,8 @@ def check(binary, database):
 if __name__ == "__main__":
     signal.alarm(30)
     with tempfile.TemporaryDirectory() as root:
-        version = check(sys.argv[1], os.path.join(root, "smoke.db"))
+        version = check(sys.argv[1], {"MEMORY_DB_PATH": os.path.join(root, "smoke.db"),
+                                      "PATH": os.environ["PATH"]})
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
         raise SystemExit("Expected a numeric X.Y.Z server version")
     if len(sys.argv) > 2 and sys.argv[2] != "v" + version:
