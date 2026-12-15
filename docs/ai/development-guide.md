@@ -41,6 +41,35 @@ make monitor
 make tidy
 ```
 
+## Release candidates
+
+Use `make release-darwin-arm64` or `make release-linux-amd64` to build the stripped server under `dist/<platform>/memory-mcp`. On the matching host, run `python3 scripts/check-release.py dist/darwin-arm64/memory-mcp` (substitute the Linux path there). It opens a temporary database and prints the version returned over MCP. Pass a second argument such as `v0.2.0` to require an exact tag match. These local builds are for testing only.
+
+### Trusted workflow setup
+
+Review [Release candidates](../../.github/workflows/release.yml) on protected main. Restrict creation and updates of release tags to maintainers. Configure the GitHub environment `release` with deployment rules limited to main and protected version tags, required reviewer approval and no self-approval where available. Review the exact commit before approving. The job token needs only read access to repository contents.
+
+Set the following environment secrets through GitHub's protected settings. Keep the original credentials outside the checkout. Base64 is transport encoding, not encryption.
+
+| Secret | Value |
+| --- | --- |
+| `APPLE_CERTIFICATE_BASE64` | Base64 of a password-protected PKCS#12 export containing one Developer ID Application certificate and private key |
+| `APPLE_CERTIFICATE_PASSWORD` | Password for the export |
+| `APPLE_TEAM_ID` | Expected signing team |
+| `APPLE_API_KEY_BASE64` | Base64 of the App Store Connect team API private key (.p8) authorized for notarization |
+| `APPLE_API_KEY_ID` | Key identifier |
+| `APPLE_API_ISSUER` | Issuer UUID |
+
+Only the signing step receives these values. The script creates and deletes a temporary keychain on a disposable runner. Never run it against a personal keychain. Check Apple's [notary service instructions](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow) when rotating the credentials.
+
+### Rehearsal and release checks
+
+Manually dispatch **Release candidates** on main for a rehearsal. A protected `vX.Y.Z` tag pointing into main triggers the same checks and must match the running server version. Unprotected tags skip verification. Inspect the jobs before using any output. Neither trigger publishes a release or changes a marketplace.
+
+Require successful verify, both native builds, signing, notarization and fresh download inspection. The short-lived `input-*` artifacts are unapproved intermediates. Use only `candidate.tar` from a fully successful run. Extract into an empty directory, run `shasum -a 256 -c SHA256SUMS`, and compare the manifest's commit, versions, platforms, sizes and checksums to the trusted run log. Confirm the submission ID matches. On a clean online Apple Silicon Mac use `codesign --verify --strict --check-notarization darwin-arm64/memory-mcp` and launch the quarantined copy with the release check script from the verified revision. Repeat the Linux smoke check on x86-64. Keep the accepted bytes unchanged.
+
+If any job fails, discard its outputs from consideration. For Apple rejections inspect the submission log privately with `xcrun notarytool log` using the submission ID and authorized profile. Resolve expired credentials in the protected environment and rerun all jobs for the same reviewed revision. For source changes use a new reviewed revision and a fresh tag when releasing. Never bypass signature or quarantine checks.
+
 ## Configuration
 
 Runtime config comes from environment variables:

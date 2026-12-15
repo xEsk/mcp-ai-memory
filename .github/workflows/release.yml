@@ -60,10 +60,85 @@ jobs:
           args=("$binary")
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then args+=("$GITHUB_REF_NAME"); fi
           python3 scripts/check-release.py "${args[@]}" > "dist/$PLATFORM/version"
-          tar -C "dist/$PLATFORM" -cf "$PLATFORM.tar" memory-mcp version
+          cd "dist/$PLATFORM"
+          shasum -a 256 memory-mcp version > input.sha256
+          tar -cf "../../$PLATFORM.tar" memory-mcp version input.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: input-${{ matrix.platform }}
           path: ${{ matrix.platform }}.tar
           if-no-files-found: error
           retention-days: 1
+
+  candidate:
+    needs: build
+    runs-on: macos-15
+    environment: release
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: input-*
+          merge-multiple: true
+          path: inputs
+      - name: Check both build inputs
+        shell: bash
+        run: |
+          for platform in darwin-arm64 linux-amd64; do
+            mkdir -p "dist/$platform"
+            tar -C "dist/$platform" -xf "inputs/$platform.tar" memory-mcp version input.sha256
+            (cd "dist/$platform" && shasum -a 256 -c input.sha256)
+            test -x "dist/$platform/memory-mcp"
+          done
+          cmp dist/darwin-arm64/version dist/linux-amd64/version
+      - name: Sign and notarize
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: ./scripts/sign-release.sh dist/darwin-arm64/memory-mcp
+      - name: Verify the signed server and record release metadata
+        shell: bash
+        run: |
+          version=$(cat dist/darwin-arm64/version)
+          python3 scripts/check-release.py dist/darwin-arm64/memory-mcp "v$version"
+          cd dist
+          for platform in darwin-arm64 linux-amd64; do
+            binary="$platform/memory-mcp"
+            printf '%s %s %s %s\n' "$GITHUB_SHA" "$version" "$platform" "$(stat -f %z "$binary")" >> manifest
+            shasum -a 256 "$binary" >> SHA256SUMS
+          done
+          cat manifest SHA256SUMS darwin-arm64/submission-id
+          tar -cf ../candidate.tar manifest SHA256SUMS darwin-arm64/submission-id \
+            darwin-arm64/memory-mcp linux-amd64/memory-mcp
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: candidate
+          path: candidate.tar
+          if-no-files-found: error
+
+  inspect:
+    needs: candidate
+    runs-on: macos-15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: candidate
+      - name: Inspect downloaded files on a fresh Mac
+        shell: bash
+        run: |
+          tar -xf candidate.tar
+          shasum -a 256 -c SHA256SUMS
+          test -s darwin-arm64/submission-id
+          test -x linux-amd64/memory-mcp
+          binary=darwin-arm64/memory-mcp
+          test -x "$binary"
+          codesign --verify --strict --verbose --check-notarization "$binary"
+          xattr -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");ReleaseCheck;" "$binary"
+          spctl --assess --type execute --verbose "$binary"
