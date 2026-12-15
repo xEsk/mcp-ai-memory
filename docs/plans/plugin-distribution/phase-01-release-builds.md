@@ -1,6 +1,6 @@
 # Phase 1 — Produce verified release binaries
 
-Status: APPROVED
+Status: IMPLEMENTED
 
 Implementation profile: strong
 
@@ -57,3 +57,10 @@ If the required identity, Apple access or trusted GitHub environment is unavaila
 - Revision `a81a3a7` reached remote main and `codex/plugin-distribution`. The protected release environment was configured. [Run 49530458508](https://github.com/xEsk/mcp-ai-memory/actions/runs/49530458508) passed verification (123 s), Linux x86-64 build and MCP check (50 s), and native Apple Silicon build and MCP check (70 s).
 - Both attempts received release approval. GitHub cancelled the [initial signing job](https://github.com/xEsk/mcp-ai-memory/actions/runs/49530458508/job/152497846161) and the [second attempt](https://github.com/xEsk/mcp-ai-memory/actions/runs/49530458508/job/152508267639) before allocating a hosted macOS ARM64 runner. The second job spent 15 min 40 s waiting. No signing step ran, no notarization request was sent and inspection was skipped. No signed candidate or release exists.
 - Paused on `codex/plugin-distribution-runner-hold` at the repeated infrastructure gate. Decide between a later retry on the existing runner and switching the hosted ARM64 image to macOS 26, which may share capacity constraints. After input artifacts expire, rerun the full workflow. C2 and phase 1 stay open until the trusted rehearsal and fresh inspection succeed. Phase 2 has not started.
+
+### C2 — Accepted release rehearsal
+
+- Resumed after 5b7369c with maintainer approval. a1fefb0 moved the hosted ARM64 jobs to macOS 26. a2eb1c2 exposed the signing identity through the disposable runner's keychain search list after the [identity lookup failure](https://github.com/xEsk/mcp-ai-memory/actions/runs/49539071526). c83d98d replaced the [app-only assessment failure](https://github.com/xEsk/mcp-ai-memory/actions/runs/49540139980/job/152536149150) with a real quarantined stdio launch while retaining online notarization verification.
+- [Run 49543627227](https://github.com/xEsk/mcp-ai-memory/actions/runs/49543627227), revision c83d98d, passed on attempt 2. Verify took 117 s, native Apple Silicon and Linux builds with MCP checks 85 s and 39 s, and the protected candidate 37 s. The first inspection could not acquire a runner. Only inspection was retried and [passed on a fresh Mac](https://github.com/xEsk/mcp-ai-memory/actions/runs/49543627227/job/152580542662) in 10 s.
+- Independently downloaded artifact 16881851398 (ZIP SHA-256 482253066afdc95cc211fb0af52dbd91ac67739509d05950c98c02f318b087c6). Both binary digests, manifest and Apple submission ID bb0a2155-1ffe-4dc8-98fd-9c14b892e146 matched the [protected job output](https://github.com/xEsk/mcp-ai-memory/actions/runs/49543627227/job/152541273220). Online codesign verification passed. Quarantined macOS and emulated Linux x86-64 launches returned 0.2.0 in 0.24 s and 0.78 s. Self-review only, no independent reviewer.
+- Phase 2 consumes the unchanged binaries and tracked skill tree at c83d98d. No release or marketplace published. Hosted capacity remains variable.
