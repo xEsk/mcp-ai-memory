@@ -1,6 +1,6 @@
 # Project Memory plugin distribution
 
-Status: APPROVED
+Status: IMPLEMENTED
 
 Classification: CRITICAL — release infrastructure, signing authority and local data selection.
 
@@ -8,7 +8,7 @@ Classification: CRITICAL — release infrastructure, signing authority and local
 
 Let a Mac user add a distribution source, install Project Memory in Codex or Claude Code and use the bundled server and skill without a compiler or manual registration. Users of both clients should see the same local memories for the same project. Keep the existing manual installation available.
 
-Today [Verify](../../../.github/workflows/verify.yml) runs [make verify](../../../Makefile) on Ubuntu. It does not publish binaries. The [server](../../../cmd/memory-mcp/main.go) and [shared skill](../../../skills/project-memory-mcp/SKILL.md) already exist. The launcher supplies the absolute database path required by [runtime configuration](../../../internal/app/config.go).
+The [release workflow](../../../.github/workflows/release.yml) packages and publishes verified protected tags. The [server](../../../cmd/memory-mcp/main.go) and [shared skill](../../../skills/project-memory-mcp/SKILL.md) already exist. The launcher supplies the absolute database path required by [runtime configuration](../../../internal/app/config.go).
 
 ## Delivery order
 
@@ -32,4 +32,4 @@ From a clean Apple Silicon Mac outside the build environment, install through th
 
 The maintainer owns the publication destination, release authority and Apple credentials. No unsigned fallback or automatic migration of personal data. Use independent review of the affected trust boundaries and final diff when available. Otherwise record explicit self-review and its limitation. Missing real signing, client or platform evidence stays open.
 
-After approval, use `implement-project-plan` with `docs/plans/plugin-distribution/README.md`. Append implementation evidence to each phase as it is accepted.
+[Version 0.2.0](https://github.com/xEsk/mcp-ai-memory/releases/tag/v0.2.0) is published. See [final evidence](phase-02-plugin-publication.md#c3--published-and-verified), [installation instructions](../../../README.md#install-the-project-memory-plugin) and [release operations](../../ai/development-guide.md#publish-and-recover).

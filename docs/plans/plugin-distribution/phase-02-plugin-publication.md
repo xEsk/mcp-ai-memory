@@ -1,6 +1,6 @@
 # Phase 2 — Install and update Project Memory from both clients
 
-Status: APPROVED
+Status: IMPLEMENTED
 
 Implementation profile: strong
 
@@ -59,3 +59,10 @@ Perform the [final installation probe](README.md#completion-proof) through the p
 - Built fixture 0.1.0 from the parent of 7b44ec7 with its tracked skill. Installed it from a staged catalog, wrote synthetic data with enrichment disabled via the Codex app server, read it via Claude Code and verified an empty second project. Replaced with the accepted 0.2.0 package. Both clients retrieved the original record after restart. Checked the default and custom paths with spaces, then uninstalled both and checked both database files. Claude used loopback model responses to drive real tool calls without paid inference.
 - Local archive journey passed on macOS (6 s) and in a network-isolated Linux x86-64 container under emulation (about 1 minute). A staged Git upgrade on Mac verified both clients' installed skill bytes and retained records. Git metadata after two versions used 9.7 MiB in Codex and 4.8 MiB in Claude. The harness initially asserted during startup, then waited for the connected status and completed (9.3 s + 3 s). No product changes needed.
 - Next C3 has maintainer authorization for v0.2.0 and marketplace on xEsk/mcp-ai-memory after checks. No unresolved client failures. Recheck the published sources before plan acceptance.
+
+### C3 — Published and verified
+
+- Started at 3be2953. Implementation and protected tag v0.2.0 point to e5f296c. The maintainer approved public distribution and reviewed the release environment. The local guarded verify passed in 12.5 s, including 13 race-tested packages. Bash syntax and actionlint passed. The local bare Git rehearsal with simulated release downloads caught a changed file before publication, preserved the existing catalog on failure, rejected a downgrade and left an identical retry unchanged. Fixed an empty-array incompatibility in the rehearsal before tagging.
+- [Run 49660870576](https://github.com/xEsk/mcp-ai-memory/actions/runs/49660870576) passed verification (105 s), native Mac and Linux checks (67 s and 37 s), signing and Apple notarization (40 s), packaging (13 s), clean Mac inspection (10 s) and publication (17 s). The [public release](https://github.com/xEsk/mcp-ai-memory/releases/tag/v0.2.0) and [marketplace revision](https://github.com/xEsk/mcp-ai-memory/commit/222a150b5d6cbbd44355f7ade6630393946432a3) use the same signed Mac executable.
+- Final proof used clean profiles outside the source checkout. Both downloads passed SHA-256 and the Mac passed online notarization verification. Public Git installs on Apple Silicon took 8.7 s for both clients and shared-record checks. The separate Linux archive passed the same checks in an isolated x86-64 container under emulation (13.4 s). Codex 0.177.3 and Claude Code 2.1.325 each installed one server and one skill. Codex wrote a synthetic record and Claude retrieved it through real MCP calls driven by loopback model fixtures. All four installed binary digests matched the protected job log. The 11-file Mac catalog excludes Linux. The Mac and Linux downloads measured 4,876,332 and 5,144,007 bytes. Mac Git metadata occupied 5.1 MiB for Codex and 5.2 MiB for Claude. C2 covers the staged upgrade for this first release.
+- Self-reviewed permissions, temporary stores, artifact provenance and branch promotion. No independent reviewer was used. Hosted ARM64 capacity can delay future jobs. No pending phase work or secondary worktree.
