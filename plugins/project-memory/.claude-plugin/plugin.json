@@ -1,0 +1,16 @@
+{
+  "name": "project-memory",
+  "version": "0.2.0",
+  "description": "Local project memory for macOS Apple Silicon.",
+  "author": {
+    "name": "xEsk"
+  },
+  "mcpServers": {
+    "project-memory": {
+      "command": "/bin/sh",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/bin/launch.sh"
+      ]
+    }
+  }
+}

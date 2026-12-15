@@ -1,0 +1,14 @@
+{
+  "name": "project-memory",
+  "version": "0.2.0",
+  "description": "Local project memory for macOS Apple Silicon.",
+  "skills": "./skills/",
+  "mcpServers": {
+    "project-memory": {
+      "command": "./bin/launch.sh",
+      "env_vars": [
+        "MEMORY_DB_PATH"
+      ]
+    }
+  }
+}

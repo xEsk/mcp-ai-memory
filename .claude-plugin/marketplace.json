@@ -1,0 +1,15 @@
+{
+  "name": "project-memory-tools",
+  "description": "Local project memory for macOS Apple Silicon.",
+  "owner": {
+    "name": "xEsk"
+  },
+  "plugins": [
+    {
+      "name": "project-memory",
+      "version": "0.2.0",
+      "description": "Local project memory for macOS Apple Silicon.",
+      "source": "./plugins/project-memory"
+    }
+  ]
+}
