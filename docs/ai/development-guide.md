@@ -47,7 +47,7 @@ Use `make release-darwin-arm64` or `make release-linux-amd64` to build the strip
 
 ### Trusted workflow setup
 
-Review [Release candidates](../../.github/workflows/release.yml) on protected main. Restrict creation and updates of release tags to maintainers. Configure the GitHub environment `release` with deployment rules limited to main and protected version tags, required reviewer approval and no self-approval where available. Review the exact commit before approving. The job token needs only read access to repository contents.
+Review [Release candidates](../../.github/workflows/release.yml) on protected main. Restrict creation and updates of release tags to maintainers. Configure the GitHub environment `release` with deployment rules limited to main and protected version tags, required reviewer approval and no self-approval where available. Review the exact commit before approving. Only the protected-tag publication job has repository contents write access. It receives no Apple secrets.
 
 Set the following environment secrets through GitHub's protected settings. Keep the original credentials outside the checkout. Base64 is transport encoding, not encryption.
 
@@ -64,17 +64,23 @@ Only the signing step receives these values. The script creates and deletes a te
 
 ### Rehearsal and release checks
 
-Manually dispatch **Release candidates** on main for a rehearsal. A protected `vX.Y.Z` tag pointing into main triggers the same checks and must match the running server version. Unprotected tags skip verification. Inspect the jobs before using any output. Neither trigger publishes a release or changes a marketplace.
+Manually dispatch **Release candidates** on main for a rehearsal. A protected `vX.Y.Z` tag pointing into main triggers the same checks and must match the running server version. Unprotected tags skip verification. Inspect the jobs before using any output. Manual rehearsals stop after archive inspection. Pushing a protected release tag authorizes publication once the signing reviewer approves the exact revision and every check passes.
 
 Require successful verify, both native builds, signing, notarization and fresh download inspection. The short-lived `input-*` artifacts are unapproved intermediates. Use only `candidate.tar` from a fully successful run. Extract into an empty directory, run `shasum -a 256 -c SHA256SUMS`, and compare the manifest's commit, versions, platforms, sizes and checksums to the trusted run log. Confirm the submission ID matches. On a clean online Apple Silicon Mac use `codesign --verify --strict --check-notarization darwin-arm64/memory-mcp` and launch the quarantined copy with the release check script from the verified revision. Repeat the Linux smoke check on x86-64. Keep the accepted bytes unchanged.
 
-If any job fails, discard its outputs from consideration. For Apple rejections inspect the submission log privately with `xcrun notarytool log` using the submission ID and authorized profile. Resolve expired credentials in the protected environment and rerun all jobs for the same reviewed revision. For source changes use a new reviewed revision and a fresh tag when releasing. Never bypass signature or quarantine checks.
+If a build, signature or inspection fails, do not publish its outputs. For Apple rejections inspect the submission log privately with `xcrun notarytool log` using the submission ID and authorized profile. Resolve expired credentials in the protected environment and rerun all jobs for the same reviewed revision. For source changes use a new reviewed revision and a fresh tag when releasing. Never bypass signature or quarantine checks.
 
 ### Package and test the clients
 
 After inspection, run `make package-plugins CANDIDATE=/absolute/path/to/candidate.tar` inside a checkout containing the candidate commit. The packager reads the tracked skill tree from that revision and emits separate compressed archives in `dist/`. For a native smoke test, extract one into an empty directory and run `python3 scripts/check-plugin.py /path/to/extracted/catalog 0.2.0` with its actual version.
 
 Follow [client installation and migration](../../README.md#install-the-project-memory-plugin) with temporary HOME, CODEX_HOME and CLAUDE_CONFIG_DIR values. Use an isolated working directory outside the checkout. Verify one server, one skill and a synthetic record across both clients before and after updates. The plugin launcher's defaults apply only when the variable is absent. The direct executable still requires an explicit path.
+
+### Publish and recover
+
+After reviewing the server version, package and skill changes on main, create and push a new matching tag, for example `git tag v0.2.0 <reviewed-commit>` and `git push origin refs/tags/v0.2.0`. Keep tags immutable. Approve the release environment for that revision. The Linux job builds both plugin archives from the signed candidate and checks Linux, then a fresh Mac checks the archive against the notarized binary. Only the serialized publish job can create the draft, compare all three downloaded files, publish the release and push the Mac catalog to `marketplace`.
+
+On a publication failure rerun **only failed jobs** so the tested archive bytes remain identical. A partial draft requires maintainer inspection and recovery of missing files from the original plugins artifact. A mismatch stops promotion. Never replace published assets. If the release is already public, retry promotion from those exact checked files. Older versions cannot replace a newer catalog. To restore the prior catalog for fresh installs, revert the affected catalog commit on the marketplace branch with maintainer approval. Issue a higher corrected version for existing users. Keep all user databases in place.
 
 ## Configuration
 

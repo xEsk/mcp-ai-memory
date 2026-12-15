@@ -123,8 +123,38 @@ jobs:
           path: candidate.tar
           if-no-files-found: error
 
-  inspect:
+  package:
     needs: candidate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: candidate
+      - name: Package both archives and check Linux
+        shell: bash
+        run: |
+          tar -xf candidate.tar manifest SHA256SUMS linux-amd64/memory-mcp
+          version=$(awk '$1 == ENVIRON["GITHUB_SHA"] && $3 == "linux-amd64" {print $2}' manifest)
+          test -n "$version"
+          make package-plugins
+          mkdir unpacked
+          tar -xzf "dist/project-memory-$version-linux-amd64.tar.gz" -C unpacked
+          cmp linux-amd64/memory-mcp unpacked/plugins/project-memory/bin/memory-mcp
+          python3 scripts/check-plugin.py unpacked "$version"
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: plugins
+          path: |
+            dist/*.tar.gz
+            dist/SHA256SUMS
+          if-no-files-found: error
+
+  inspect:
+    needs: package
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -133,6 +163,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: candidate
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plugins
+          path: dist
       - name: Inspect downloaded files on a fresh Mac
         shell: bash
         run: |
@@ -147,3 +181,28 @@ jobs:
           # Exercise the quarantined CLI directly. spctl expects an app bundle.
           version=$(awk '$1 == ENVIRON["GITHUB_SHA"] && $3 == "darwin-arm64" {print $2}' manifest)
           python3 scripts/check-release.py "$binary" "v$version"
+          (cd dist && shasum -a 256 -c SHA256SUMS)
+          mkdir unpacked
+          tar -xzf "dist/project-memory-$version-darwin-arm64.tar.gz" -C unpacked
+          cmp "$binary" unpacked/plugins/project-memory/bin/memory-mcp
+          python3 scripts/check-plugin.py unpacked "$version"
+
+  publish:
+    needs: inspect
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.ref_protected
+    runs-on: ubuntu-latest
+    concurrency: project-memory-publication
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: plugins
+          path: dist
+      - name: Verify the release downloads and promote the Mac catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/publish-plugins.sh
