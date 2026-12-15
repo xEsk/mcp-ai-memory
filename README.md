@@ -4,6 +4,74 @@ Local-first MCP server for project-specific technical memory.
 
 It stores memories per project, enriches them for AI retrieval, and searches them with SQLite FTS5. The goal is to help coding agents preserve architecture, decisions, APIs, conventions, bugs, workflows, and technical context across sessions.
 
+## Install the Project Memory plugin
+
+The [marketplace](https://github.com/xEsk/mcp-ai-memory/tree/marketplace) serves Apple Silicon Macs. Each plugin includes the native server and the `project-memory-mcp` skill. You need Git and a current Codex or Claude Code client. No Go installation is required.
+
+### Use an existing database
+
+Before enabling the plugin, keep a copy of your current MCP command, settings and skill links. Note your absolute database path. Set it in the environment that launches **both** clients, for example in your shell profile for terminal clients.
+
+```sh
+export MEMORY_DB_PATH="/absolute/path/to/your/existing/memory.db"
+```
+
+A path configured only on a previous manual MCP entry does not carry over. Apps launched from Finder may not inherit shell exports. Keep the existing setup until you can launch that client with the correct environment. Disable duplicate manual server entries and move standalone skill links outside the discovery directories before enabling the plugin. Leave your database in place.
+
+### Install on Apple Silicon
+
+For Codex, run these commands in a terminal.
+
+```sh
+codex plugin marketplace add xEsk/mcp-ai-memory --ref marketplace
+codex plugin add project-memory@project-memory-tools
+```
+
+For Claude Code, run these commands in a terminal.
+
+```sh
+claude plugin marketplace add 'xEsk/mcp-ai-memory#marketplace'
+claude plugin install project-memory@project-memory-tools
+```
+
+### Install on Linux x86-64 or from an archive
+
+Download the matching `.tar.gz` and `SHA256SUMS` from the [same release](https://github.com/xEsk/mcp-ai-memory/releases). From the download directory, verify the selected file against its checksum and extract it to a persistent folder. For example, on Linux use the following commands with your version.
+
+```sh
+archive=project-memory-0.2.0-linux-amd64.tar.gz
+grep -F "  $archive" SHA256SUMS | sha256sum -c -
+mkdir -p "$HOME/project-memory-tools"
+tar -xzf "$archive" -C "$HOME/project-memory-tools"
+```
+
+Stop if checksum verification fails. Use that folder instead of the Git source in the first command for each client, then run its plugin installation command above.
+
+```sh
+codex plugin marketplace add "$HOME/project-memory-tools"
+claude plugin marketplace add "$HOME/project-memory-tools"
+```
+
+### Verify, update and uninstall
+
+Restart one client first to initialize the store. A new plugin installation defaults to `~/Library/Application Support/ProjectMemory/memory.db` on macOS and `~/.local/share/project-memory/memory.db` on Linux. Connect the other client with the same project key. Check that the plugin supplies one skill and one server. Ask for `memory.server.info`, then retrieve a known memory in both clients to verify that they share the store. If an existing record is missing, stop and check the path before writing. To revert, uninstall the plugin and restore the previous settings and skill links.
+
+Stop all servers using the store before a schema migration. For Git installs refresh the marketplace and update the plugin. For archive installs replace the extracted plugin and catalogs in the same folder and skip the Codex marketplace upgrade command. Restart one client first after updating.
+
+```sh
+codex plugin marketplace upgrade project-memory-tools
+codex plugin add project-memory@project-memory-tools
+claude plugin marketplace update project-memory-tools
+claude plugin update project-memory@project-memory-tools
+```
+
+Removing the plugin leaves the external database intact.
+
+```sh
+codex plugin remove project-memory@project-memory-tools
+claude plugin uninstall project-memory@project-memory-tools
+```
+
 ## Run
 
 ```bash
@@ -131,4 +199,4 @@ AI-first operational memory lives in `docs/ai/`. Future coding agents should sta
 
 ## Redistributable Skill
 
-The Codex skill for this MCP server lives in `skills/project-memory-mcp/` so it can be redistributed with the repository.
+The [shared skill](skills/project-memory-mcp/SKILL.md) ships with both clients' plugins. Keep the entire folder together for standalone use.

@@ -70,6 +70,12 @@ Require successful verify, both native builds, signing, notarization and fresh d
 
 If any job fails, discard its outputs from consideration. For Apple rejections inspect the submission log privately with `xcrun notarytool log` using the submission ID and authorized profile. Resolve expired credentials in the protected environment and rerun all jobs for the same reviewed revision. For source changes use a new reviewed revision and a fresh tag when releasing. Never bypass signature or quarantine checks.
 
+### Package and test the clients
+
+After inspection, run `make package-plugins CANDIDATE=/absolute/path/to/candidate.tar` inside a checkout containing the candidate commit. The packager reads the tracked skill tree from that revision and emits separate compressed archives in `dist/`. For a native smoke test, extract one into an empty directory and run `python3 scripts/check-plugin.py /path/to/extracted/catalog 0.2.0` with its actual version.
+
+Follow [client installation and migration](../../README.md#install-the-project-memory-plugin) with temporary HOME, CODEX_HOME and CLAUDE_CONFIG_DIR values. Use an isolated working directory outside the checkout. Verify one server, one skill and a synthetic record across both clients before and after updates. The plugin launcher's defaults apply only when the variable is absent. The direct executable still requires an explicit path.
+
 ## Configuration
 
 Runtime config comes from environment variables:
