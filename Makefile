@@ -28,3 +28,9 @@ monitor:
 
 tidy:
 	go mod tidy
+
+.PHONY: release-darwin-arm64 release-linux-amd64
+
+release-darwin-arm64 release-linux-amd64: release-%:
+	CGO_ENABLED=0 GOOS=$(word 1,$(subst -, ,$*)) GOARCH=$(word 2,$(subst -, ,$*)) \
+		go build -trimpath -ldflags="-s -w" -o dist/$*/memory-mcp ./cmd/memory-mcp
