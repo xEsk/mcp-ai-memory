@@ -35,3 +35,12 @@ Exit evidence includes an accepted submission, a valid signature after download 
 Run the trusted rehearsal end to end. Inspect the downloaded artifacts independently of the build directory, repeat the macOS launch after signing, and record the workflow run, tools, timings and results. Review the final workflow permissions and credential cleanup independently when available. Follow the [shared review rule](README.md#review-and-handoff).
 
 If the required identity, Apple access or trusted GitHub environment is unavailable, the maintainer decides how to provision it. Keep unsigned builds confined to development. Phase 2 publication requires the accepted artifacts and signing evidence.
+
+## Implementation record
+
+### C1 — Release inputs (planned checkpoint)
+
+- Primary checkout `~/.codex/worktrees/plugin-distribution/mcp-ai-memory`, branch `codex/plugin-distribution`, single implementation owner. Baseline `db468e2`. Copied only the three plan files in `feb9d65`. Original main retains its README, AI guides, deleted historical plans/specs, audit and skill edits untouched.
+- Start `feb9d65`, end and implementation commit `607b842`. Before implementation the release target was absent. Built both stripped binaries using Go 1.27.3 locally (~3 s including inspection). The Apple Silicon host and the Linux x86-64 executable under Docker emulation returned `mcp-project-memory` version `0.2.0` over stdio (under 1 s each). Tag `v0.2.1` failed as expected. File headers matched both targets.
+- Guarded `make verify` passed in 14.1 s including 13 race-tested packages, path checks, command builds and formatting. No open local regressions. Hosted runners must still reproduce the native checks on the release revision. No release produced.
+- Next C2 requires a trusted GitHub environment and Apple credentials. The separate marketplace destination is still pending. Do not copy the original checkout's unrelated dirty files into this branch.
