@@ -34,7 +34,7 @@ jobs:
       matrix:
         include:
           - platform: darwin-arm64
-            runner: macos-15
+            runner: macos-26
           - platform: linux-amd64
             runner: ubuntu-24.04
     runs-on: ${{ matrix.runner }}
@@ -72,7 +72,7 @@ jobs:
 
   candidate:
     needs: build
-    runs-on: macos-15
+    runs-on: macos-26
     environment: release
     timeout-minutes: 45
     steps:
@@ -125,7 +125,7 @@ jobs:
 
   inspect:
     needs: candidate
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
