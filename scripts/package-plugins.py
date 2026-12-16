@@ -23,7 +23,20 @@ def metadata(platform, version):
     plugin = {"name": NAME, "version": version, "description": description}
     source = f"./{ROOT}"
     owner = {"name": "xEsk"}
-    claude = {"command": "/bin/sh", "args": ["${CLAUDE_PLUGIN_ROOT}/bin/launch.sh"]}
+    options = {
+        "DB_PATH": ("Database path", "Absolute SQLite path. Leave blank to inherit.", []),
+        "LLM_MODEL": ("Language model", "Model for memory enrichment. Leave blank to inherit.", []),
+        "ENRICHER": ("Enrichment", "How to enrich new memories.", ["inherit", "heuristic", "openai-compatible"]),
+        "EMBEDDINGS_ENABLED": ("Embeddings", "Enable the embedding client.", ["inherit", "true", "false"]),
+        "EMBEDDING_MODEL": ("Embedding model", "Embedding model name. Leave blank to inherit.", []),
+    }
+    user_config = {
+        key: {"type": "string", "title": title, "description": description,
+              **({"options": choices, "default": "inherit"} if choices else {"default": ""})}
+        for key, (title, description, choices) in options.items()
+    }
+    claude = {"command": "/bin/sh", "args": ["${CLAUDE_PLUGIN_ROOT}/bin/launch.sh", "claude"],
+              "env": {f"PM_{key}": "${user_config." + key + "}" for key in options}}
     launch = {"command": "./bin/launch.sh"}
     schema = "https://agent-plugins.org/schemas/1.0.0"
     return {
@@ -35,7 +48,7 @@ def metadata(platform, version):
         ".claude-plugin/marketplace.json": {
             "name": CATALOG, "description": description, "owner": owner, "plugins": [{**plugin, "source": source}]},
         f"{ROOT}/.claude-plugin/plugin.json": {
-            **plugin, "author": owner, "mcpServers": {NAME: claude}},
+            **plugin, "author": owner, "userConfig": user_config, "mcpServers": {NAME: claude}},
         f"{ROOT}/plugin.json": {
             "$schema": f"{schema}/plugin.schema.json", **plugin, "author": owner,
             "extensions": {"com.openai": {"interface": {
@@ -61,6 +74,8 @@ def skill_files(commit):
     for required in ("SKILL.md", "agents/openai.yaml", "references/tools.md"):
         if f"{ROOT}/{SKILL}/{required}" not in files:
             raise ValueError(f"Missing skill file: {required}")
+    configure = "skills/configure/SKILL.md"
+    files[f"{ROOT}/{configure}"] = subprocess.check_output(["git", "show", f"{commit}:{configure}"])
     return files
 
 
@@ -99,7 +114,8 @@ def read_candidate(path):
 def main(path):
     commit, version, binaries = read_candidate(path)
     common = skill_files(commit)
-    common[f"{ROOT}/bin/launch.sh"] = Path("packaging/launch.sh").read_bytes()
+    for script in ("launch.sh", "settings.sh"):
+        common[f"{ROOT}/bin/{script}"] = subprocess.check_output(["git", "show", f"{commit}:packaging/{script}"])
     dist = Path("dist")
     dist.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dist) as staging:

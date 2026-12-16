@@ -6,17 +6,27 @@ It stores memories per project, enriches them for AI retrieval, and searches the
 
 ## Install the Project Memory plugin
 
-The [marketplace](https://github.com/xEsk/mcp-ai-memory/tree/marketplace) serves Apple Silicon Macs. Each plugin includes the native server and the `project-memory-mcp` skill. You need Git and a current Codex or Claude Code client. No Go installation is required.
+The [marketplace](https://github.com/xEsk/mcp-ai-memory/tree/marketplace) serves Apple Silicon Macs. Each plugin includes the native server and the `project-memory-mcp` and `configure` skills. You need Git and a current Codex or Claude Code client. No Go installation is required.
 
 ### Use an existing database
 
-Before enabling the plugin, keep a copy of your current MCP command, settings and skill links. Note your absolute database path. Set it in the environment that launches **both** clients, for example in your shell profile for terminal clients.
+Before enabling the plugin, back up your manual MCP configuration and skill links. Leave the database in place. Save its existing absolute path in the shared settings file below. Check that the file exists at that path. A typo can create an empty store. Disable the old manual server and move its standalone skill links outside the discovery directories.
 
-```sh
-export MEMORY_DB_PATH="/absolute/path/to/your/existing/memory.db"
+### Configure the plugin
+
+In Codex, select `$project-memory:configure`. In Claude Code, use `/project-memory:configure`. Specify whether the change applies to both clients or just one. For example, ask to change the enrichment model for Codex only. Claude Code also offers `/plugin configure project-memory@project-memory-tools` for the database, enrichment mode, models and embedding switch.
+
+Settings survive plugin upgrades. Use `~/Library/Application Support/ProjectMemory/` on macOS or `~/.local/share/project-memory/` on Linux. Create the directory with mode 700 and files with mode 600. Each line is a literal `KEY=value` without shell quoting or expansion. A leading `export ` is optional. For example, in `settings.env`:
+
+```text
+MEMORY_DB_PATH=/absolute/path/to/your/existing/memory.db
+MEMORY_ENRICHER=heuristic
+MEMORY_EMBEDDINGS_ENABLED=false
 ```
 
-A path configured only on a previous manual MCP entry does not carry over. Apps launched from Finder may not inherit shell exports. Keep the existing setup until you can launch that client with the correct environment. Disable duplicate manual server entries and move standalone skill links outside the discovery directories before enabling the plugin. Leave your database in place.
+The launcher reads shared `settings.env`, then `codex.env` or `claude.env`. Nonempty Claude native options override files unless set to inherit. An explicit process `MEMORY_DB_PATH` takes priority over all settings. Restart the affected clients after changing settings. The standalone executable continues to use environment variables only.
+
+From the installed plugin folder, run `bin/settings.sh shared` to inspect saved settings with credentials and endpoints hidden. Substitute `codex` or `claude` for one client. Use `bin/settings.sh codex MEMORY_LLM_MODEL model-name` to set a model or replace the value with `--unset` to inherit. For a private key, run `bin/settings.sh shared MEMORY_LLM_API_KEY` in your terminal and type it at the hidden prompt. Never paste secrets into chat. Only use trusted endpoints for `MEMORY_LLM_BASE_URL` and `MEMORY_EMBEDDING_BASE_URL`. See [server settings](docs/ai/development-guide.md) for model and provider defaults. The plugin files accept only the database, enrichment, LLM and embedding keys.
 
 ### Install on Apple Silicon
 
@@ -54,7 +64,7 @@ claude plugin marketplace add "$HOME/project-memory-tools"
 
 ### Verify, update and uninstall
 
-Restart one client first to initialize the store. A new plugin installation defaults to `~/Library/Application Support/ProjectMemory/memory.db` on macOS and `~/.local/share/project-memory/memory.db` on Linux. Connect the other client with the same project key. Check that the plugin supplies one skill and one server. Ask for `memory.server.info`, then retrieve a known memory in both clients to verify that they share the store. If an existing record is missing, stop and check the path before writing. To revert, uninstall the plugin and restore the previous settings and skill links.
+Restart one client first to initialize the store. A new plugin installation defaults to `~/Library/Application Support/ProjectMemory/memory.db` on macOS and `~/.local/share/project-memory/memory.db` on Linux. Connect the other client with the same project key. Check that the plugin supplies two skills and one server. Ask for `memory.server.info`, then retrieve a known memory in both clients to verify that they share the store. If an existing record is missing, stop and check the path before writing. To revert, uninstall the plugin and restore the previous settings and skill links.
 
 Stop all servers using the store before a schema migration. For Git installs refresh the marketplace and update the plugin. For archive installs replace the extracted plugin and catalogs in the same folder and skip the Codex marketplace upgrade command. Restart one client first after updating.
 
