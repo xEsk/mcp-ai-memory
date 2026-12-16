@@ -1,16 +1,66 @@
 {
   "name": "project-memory",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Local project memory for macOS Apple Silicon.",
   "author": {
     "name": "xEsk"
+  },
+  "userConfig": {
+    "DB_PATH": {
+      "type": "string",
+      "title": "Database path",
+      "description": "Absolute SQLite path. Leave blank to inherit.",
+      "default": ""
+    },
+    "LLM_MODEL": {
+      "type": "string",
+      "title": "Language model",
+      "description": "Model for memory enrichment. Leave blank to inherit.",
+      "default": ""
+    },
+    "ENRICHER": {
+      "type": "string",
+      "title": "Enrichment",
+      "description": "How to enrich new memories.",
+      "options": [
+        "inherit",
+        "heuristic",
+        "openai-compatible"
+      ],
+      "default": "inherit"
+    },
+    "EMBEDDINGS_ENABLED": {
+      "type": "string",
+      "title": "Embeddings",
+      "description": "Enable the embedding client.",
+      "options": [
+        "inherit",
+        "true",
+        "false"
+      ],
+      "default": "inherit"
+    },
+    "EMBEDDING_MODEL": {
+      "type": "string",
+      "title": "Embedding model",
+      "description": "Embedding model name. Leave blank to inherit.",
+      "default": ""
+    }
   },
   "mcpServers": {
     "project-memory": {
       "command": "/bin/sh",
       "args": [
-        "${CLAUDE_PLUGIN_ROOT}/bin/launch.sh"
-      ]
+        "${CLAUDE_PLUGIN_ROOT}/bin/launch.sh",
+        "claude"
+      ],
+      "env": {
+        "PM_DB_PATH": "${user_config.DB_PATH}",
+        "PM_LLM_MODEL": "${user_config.LLM_MODEL}",
+        "PM_ENRICHER": "${user_config.ENRICHER}",
+        "PM_EMBEDDINGS_ENABLED": "${user_config.EMBEDDINGS_ENABLED}",
+        "PM_EMBEDDING_MODEL": "${user_config.EMBEDDING_MODEL}"
+      }
     }
   }
 }
