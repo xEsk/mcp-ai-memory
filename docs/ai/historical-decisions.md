@@ -24,6 +24,8 @@ SQLite is the main database. The code uses `modernc.org/sqlite`, which keeps the
 
 The server takes its required, absolute database path only from `MEMORY_DB_PATH`; management mode may receive an explicit absolute `--db` override. The process does not load `.env` files. Existing stores are classified before writes, recognized pre-ledger or older stores are backed up before adoption/migration, and unsupported schema states fail closed rather than being modified opportunistically.
 
+The plugin launcher resolves that variable before starting the server. Per-project databases are mapped by directory in the user's settings folder rather than read from a file in the project, so opening an untrusted repository cannot redirect the store or supply its own memories. Only Claude Code identifies the project to plugin servers, through `CLAUDE_PROJECT_DIR`; Codex starts them in the plugin folder.
+
 ### Offline continuity operations
 
 Backup, restore, and FTS rebuild are explicit `memory-maintenance` operations, excluded from the normal MCP runtime by a per-database operation lock and opened without runtime migration side effects. Read-only inspection remains zero-write. Authoritative rows remain the source of truth; FTS is derived and may be rebuilt from them.
