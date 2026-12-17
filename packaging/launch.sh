@@ -27,6 +27,25 @@ load_settings() {
     done < "$1"
 }
 
+# Select the database of the closest configured directory containing the project.
+load_project() {
+    [ -n "$dir" ] && [ -e "$dir/projects.tsv" ] || return 0
+    [ -f "$dir/projects.tsv" ] && [ -r "$dir/projects.tsv" ] || { echo "Cannot read $dir/projects.tsv" >&2; exit 1; }
+    project=$(CDPATH= cd -P -- "$1" && pwd -P) || { echo "Cannot resolve project directory $1" >&2; exit 1; }
+    closest=
+    while IFS="$tab" read -r root path || [ -n "$root" ]; do
+        case "$root" in ''|'#'*) continue ;; esac
+        case "$root$tab$path" in
+            /*"$tab"/*) ;;
+            *) echo "Invalid Project Memory project in $dir/projects.tsv" >&2; exit 1 ;;
+        esac
+        case "${project%/}/" in
+            "${root%/}/"*) if [ "${#root}" -gt "${#closest}" ]; then closest=$root; MEMORY_DB_PATH=$path; fi ;;
+        esac
+    done < "$dir/projects.tsv"
+}
+
+tab=$(printf '\t')
 explicit_db=${MEMORY_DB_PATH+x}
 db=${MEMORY_DB_PATH-}
 load_settings "$dir/settings.env"
@@ -35,6 +54,8 @@ case "${1:-codex}" in
     claude)
         load_settings "$dir/claude.env"
         if [ -n "${PM_DB_PATH:-}" ]; then MEMORY_DB_PATH=$PM_DB_PATH; fi
+        # Codex starts plugin servers in the plugin folder, so only Claude identifies the project.
+        if [ "$explicit_db" != x ]; then load_project "${CLAUDE_PROJECT_DIR:-$PWD}"; fi
         if [ -n "${PM_LLM_MODEL:-}" ]; then export MEMORY_LLM_MODEL="$PM_LLM_MODEL"; fi
         if [ -n "${PM_EMBEDDING_MODEL:-}" ]; then export MEMORY_EMBEDDING_MODEL="$PM_EMBEDDING_MODEL"; fi
         case "${PM_ENRICHER:-inherit}" in

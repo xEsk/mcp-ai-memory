@@ -26,6 +26,18 @@ MEMORY_EMBEDDINGS_ENABLED=false
 
 The launcher reads shared `settings.env`, then `codex.env` or `claude.env`. Nonempty Claude native options override files unless set to inherit. An explicit process `MEMORY_DB_PATH` takes priority over all settings. Restart the affected clients after changing settings. The standalone executable continues to use environment variables only.
 
+#### Use a separate database for a project
+
+In Claude Code, a project directory can have its own database. Run `/project-memory:configure` and ask for a separate database for the directory, or run this from the installed plugin folder:
+
+```sh
+bin/settings.sh project /absolute/path/to/project MEMORY_DB_PATH /absolute/path/to/project/memory.db
+```
+
+The setting applies to sessions started in that directory or anywhere below it, and the closest configured directory wins. It takes priority over the shared, client and native database settings, but not over an explicit process `MEMORY_DB_PATH`. Other settings are still inherited. Run `bin/settings.sh project` to list the configured directories, or replace the path with `--unset` to return to the inherited database. Restart Claude Code after a change.
+
+A new database starts empty; existing memories are not moved. Keep it and its sidecar files (`memory.db*`) out of version control. The directories are saved in `projects.tsv` beside the other settings files, never in the project, so a cloned repository cannot choose your database. Codex starts plugin servers in the plugin folder without identifying the project, so it keeps using its configured database.
+
 From the installed plugin folder, run `bin/settings.sh shared` to inspect saved settings with credentials and endpoints hidden. Substitute `codex` or `claude` for one client. Use `bin/settings.sh codex MEMORY_LLM_MODEL model-name` to set a model or replace the value with `--unset` to inherit. For a private key, run `bin/settings.sh shared MEMORY_LLM_API_KEY` in your terminal and type it at the hidden prompt. Never paste secrets into chat. Only use trusted endpoints for `MEMORY_LLM_BASE_URL` and `MEMORY_EMBEDDING_BASE_URL`. See [server settings](docs/ai/development-guide.md) for model and provider defaults. The plugin files accept only the database, enrichment, LLM and embedding keys.
 
 ### Install on Apple Silicon
